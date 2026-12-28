@@ -10,6 +10,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$protocol = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'compatibility.json') -Raw | ConvertFrom-Json).protocol
+if ($protocol -isnot [int] -and $protocol -isnot [long] -or $protocol -lt 1) { throw 'Invalid protocol in compatibility.json.' }
 if ($env:OS -ne 'Windows_NT') { throw 'This installer is for the Windows desktop application.' }
 if ($Executable -notmatch '^[A-Za-z]:[\\/]' -or [IO.Path]::GetFileName($Executable) -ne 'openskitime.exe' -or
     !(Test-Path -LiteralPath $Executable -PathType Leaf)) {
@@ -29,12 +31,17 @@ if ($profileRoot -notmatch '^[A-Za-z]:[\\/]') { throw 'Use an absolute local pat
 function Test-OpenSkiTimeAccess {
     $options = @('doctor', '--json')
     if ($Instance -ne [Guid]::Empty) { $options += @('--instance', $Instance.ToString()) }
-    $answer = & $Executable @options
-    if ($LASTEXITCODE -ne 0) {
+    # Windows PowerShell 5.1 turns redirected native stderr into error records,
+    # even for warnings. Use the exit code and keep the setup log private.
+    $ErrorActionPreference = 'Continue'
+    $answer = & $Executable @options 2>$null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) {
         throw 'Check the desktop version, Settings > AI control > Allow read access, and the window ID. For multiple windows use openskitime instances and pass -Instance.'
     }
     $status = $answer | ConvertFrom-Json
-    if ($status.protocol -ne 1 -or $status.access -notin @('read', 'change') -or !$status.instance) {
+    if ($status.protocol -ne $protocol -or $status.access -notin @('read', 'change') -or !$status.instance) {
         throw 'The desktop did not confirm compatible control access.'
     }
     return $status
@@ -54,12 +61,18 @@ function Test-OpenSkiTimeRegistration {
         throw 'The client could not check its MCP registration. No server was replaced.'
     }
     if ($useCodex) {
-        $config = ($result | Where-Object { $_ -is [string] }) -join [Environment]::NewLine | ConvertFrom-Json
-        $matchesApp = $config.enabled -and $config.transport.type -eq 'stdio' -and
-            $config.transport.command -eq $Executable -and @($config.transport.args).Count -eq 1 -and $config.transport.args[0] -eq 'mcp'
+        try { $config = ($result | Where-Object { $_ -is [string] }) -join [Environment]::NewLine | ConvertFrom-Json }
+        catch { throw 'The client returned an unreadable MCP registration. No server was replaced.' }
+        $transport = $config.transport
+        $matchesApp = $config.enabled -and $transport.type -eq 'stdio' -and $transport.command -eq $Executable -and
+            $transport.args -is [array] -and $transport.args.Count -eq 1 -and $transport.args[0] -ceq 'mcp' -and
+            $null -eq $transport.env -and !$transport.env_vars -and !$transport.cwd -and
+            $null -eq $config.enabled_tools -and $null -eq $config.disabled_tools
     } else {
         $matchesApp = $text -match ('(?m)^\s*Command:\s*' + [regex]::Escape($Executable) + '\s*$') -and
-            $text -match '(?m)^\s*Args:\s*mcp\s*$' -and $text -match '(?m)^\s*Scope:\s*User config'
+            $text -cmatch '(?m)^\s*Args:\s*mcp\s*$' -and $text -match '(?m)^\s*Scope:\s*User config' -and
+            $text -match '(?m)^\s*Type:\s*stdio\s*$' -and $text -notmatch '(?m)^\s*Environment:' -and
+            $text -match '(?m)^\s*Status:[^a-z\r\n]*(Connected\s*$|Not checked \(folder not trusted)'
     }
     if (!$matchesApp) { throw 'A different openskitime server is configured. Review it in your client before continuing.' }
     return $true
@@ -91,8 +104,11 @@ try {
     if (!(Test-OpenSkiTimeRegistration)) {
         $add = if ($useCodex) { @('mcp', 'add', 'openskitime', '--', $Executable, 'mcp') }
                else { @('mcp', 'add', '--scope', 'user', '--transport', 'stdio', 'openskitime', '--', $Executable, 'mcp') }
-        $null = & $clientCommand @add
-        if ($LASTEXITCODE -ne 0 -or !(Test-OpenSkiTimeRegistration)) { throw 'MCP registration was not confirmed.' }
+        $ErrorActionPreference = 'Continue'
+        $null = & $clientCommand @add 2>$null
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($code -ne 0 -or !(Test-OpenSkiTimeRegistration)) { throw 'MCP registration was not confirmed.' }
     }
 }
 finally { Pop-Location }

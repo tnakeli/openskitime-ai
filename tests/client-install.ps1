@@ -26,6 +26,25 @@ $env:APPDATA=Join-Path $clientHome 'Roaming'
 $env:LOCALAPPDATA=Join-Path $clientHome 'Local'
 foreach ($folder in @($env:CLAUDE_CONFIG_DIR,$env:CODEX_HOME,$env:OPENSKITIME_LOCAL_DATA,$env:APPDATA,$env:LOCALAPPDATA)){New-Item -ItemType Directory -Path $folder | Out-Null}
 
+# The minimum supported shell treats stderr differently when output is captured.
+$env:OST_TEST_INSTALLER = $installer
+$env:OST_TEST_CLI = $cli
+function Test-WindowsPowerShellSetup([string] $expectedError) {
+ $env:OST_TEST_ERROR = $expectedError
+ powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command @'
+$ErrorActionPreference = 'Stop'
+try {
+ $result = & $env:OST_TEST_INSTALLER -Client Codex -Executable $env:OST_TEST_CLI 2>&1
+ if ($env:OST_TEST_ERROR -or !($result -match 'confirmed read access')) { throw 'Unexpected installation outcome' }
+} catch {
+ if (!$env:OST_TEST_ERROR -or $_.Exception.Message -notlike $env:OST_TEST_ERROR) { throw }
+}
+exit 0
+'@
+ if ($LASTEXITCODE) {throw "Windows PowerShell setup check failed (expected error pattern '$expectedError')"}
+}
+Test-WindowsPowerShellSetup 'Check the desktop version*'
+
 # The real OpenSkiTime pipe and CLI exchange only a synthetic app.status.
 $tests=Join-Path $root 'tests/OpenSkiTime.Tests/bin/Release/net10.0'
 $contracts=Join-Path $tests 'OpenSkiTime.Control.Contracts.dll'
@@ -52,6 +71,15 @@ $dispatch=[SetupSmokeDispatcher]::new()
 $server=[OpenSkiTime.AiControl.ControlHost]::new($env:OPENSKITIME_LOCAL_DATA,$dispatch)
 try {
  $dispatch.Instance=$server.Record.Instance
+ $mismatch = New-Item -ItemType Directory -Path (Join-Path $clientHome 'mismatch')
+ Copy-Item -LiteralPath $installer -Destination $mismatch.FullName
+ Set-Content -LiteralPath (Join-Path $mismatch 'compatibility.json') -Value '{"protocol":9999}'
+ $env:OST_TEST_INSTALLER = Join-Path $mismatch 'setup.ps1'
+ Test-WindowsPowerShellSetup 'The desktop did not confirm compatible control access*'
+ $env:OST_TEST_INSTALLER = $installer
+ $env:CODEX_HOME=(New-Item -ItemType Directory -Path (Join-Path $clientHome 'codex-ps51')).FullName
+ Test-WindowsPowerShellSetup ''
+ $env:CODEX_HOME=Join-Path $clientHome '.codex'
  foreach ($c in @('Codex','ClaudeCode')) {
   foreach ($n in 1,2) {
    $output = & $installer -Client $c -Executable $cli
@@ -64,29 +92,37 @@ try {
   try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch { if ($_.Exception.Message -notlike 'Existing skill * differs.*'){throw} }
   if ((Get-Content -LiteralPath $custom) -ne 'preserve this edit') {throw 'custom skill overwritten'}
 
-  # A separate, fresh profile has an unrelated server with the same name.
+  # A separate, fresh profile has a custom server with the same name.
   # Test outside the plugin checkout so project settings cannot mask it.
-  $collision = (New-Item -ItemType Directory -Path (Join-Path $clientHome "conflict-$c")).FullName
-  if ($c -eq 'Codex') {
-   $env:CODEX_HOME=$collision
-   $exe='codex'
-   $add=@('mcp','add','openskitime','--',$cli,'help')
-  } else {
-   $env:CLAUDE_CONFIG_DIR=$collision
-   $exe='claude'
-   $add=@('mcp','add','--scope','user','--transport','stdio','openskitime','--',$cli,'help')
-  }
-  Push-Location -LiteralPath $clientHome
-  try {
-   $null=& $exe @add
-   if ($LASTEXITCODE) {throw 'Could not set up server collision'}
-   try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch {
-    if ($_.Exception.Message -notlike 'A different openskitime server is configured*') {throw}
+  foreach ($kind in 'arguments','environment') {
+   $collision = (New-Item -ItemType Directory -Path (Join-Path $clientHome "conflict-$c-$kind")).FullName
+   if ($c -eq 'Codex') {
+    $env:CODEX_HOME=$collision
+    $exe='codex'
+    $add=@('mcp','add','openskitime')
+   } else {
+    $env:CLAUDE_CONFIG_DIR=$collision
+    $exe='claude'
+    $add=@('mcp','add','--scope','user','--transport','stdio','openskitime')
    }
-   $readback=& $exe mcp get openskitime
-   if ($LASTEXITCODE -or (($readback -join ' ') -notmatch 'args:\s*help')) {throw 'custom server overwritten'}
-   if (Test-Path -LiteralPath (Join-Path $collision 'skills/openskitime-setup/SKILL.md')) {throw 'unexpected skill on conflict'}
-  } finally { Pop-Location }
+   if ($kind -eq 'environment') {
+    $add+=@('--env',"OPENSKITIME_LOCAL_DATA=$collision",'--',$cli,'mcp')
+   } else {
+    $add+=@('--',$cli,'help')
+   }
+   Push-Location -LiteralPath $clientHome
+   try {
+    $null=& $exe @add
+    if ($LASTEXITCODE) {throw 'Could not set up server collision'}
+    try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch {
+     if ($_.Exception.Message -notlike 'A different openskitime server is configured*') {throw}
+    }
+    $readback=& $exe mcp get openskitime
+    $expected=if ($kind -eq 'environment') {'OPENSKITIME_LOCAL_DATA'} else {'args:\s*help'}
+    if ($LASTEXITCODE -or (($readback -join ' ') -notmatch $expected)) {throw 'custom server overwritten'}
+    if (Test-Path -LiteralPath (Join-Path $collision 'skills/openskitime-setup/SKILL.md')) {throw 'unexpected skill on conflict'}
+   } finally { Pop-Location }
+  }
   Write-Host "$c installation, repeat, custom skill and server collision tests passed."
  }
 } finally { $null = $server.DisposeAsync().AsTask().GetAwaiter().GetResult() }

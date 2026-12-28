@@ -37,6 +37,8 @@ With a custom installation, add `-Executable 'D:\OpenSkiTime\Cli\openskitime.exe
 
 The script checks desktop access with `openskitime doctor`, registers a user-level stdio server named `openskitime` using the client's CLI, installs seven skill files and verifies access again. Repeating setup keeps identical files. A conflicting server or a modified skill stops setup. Review your copy before updating. Setup leaves access and approval settings in the application unchanged.
 
+Your client can still restrict servers for an individual project. In Claude Code, run `claude mcp list` in the project where you plan to work. A “Not checked” result means the connection still needs verification. Check the window ID and access with the `status` tool in a new conversation before working with a race.
+
 To disconnect, turn off access in the desktop. To remove the registration, use `codex mcp remove openskitime` or `claude mcp remove openskitime --scope user`. The skills are in the client's skills directory under the configured Codex or Claude home, normally `~/.codex/skills` or `~/.claude/skills`. Remove only the seven `openskitime-*` directories installed here after checking for local edits.
 
 ## Optional plugin installation
@@ -55,7 +57,7 @@ codex plugin add openskitime@openskitime-ai
 
 See [client evaluation cases](evals/README.md). Run `node --test` and `node scripts/check-catalogue.mjs <path-to-openskitime.exe>` with Node.js 24. The check queries the CLI catalogue and the MCP tool list in an isolated data folder. It works without a running event. CI checks the minimum and latest stable desktop tags and the development branch. Before the first supported release it checks the development branch alone.
 
-On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills and conflicting server entries using temporary profiles, a real control pipe and synthetic status data.
+On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills and conflicting server entries using temporary profiles, a real control pipe and synthetic status data. It also runs Windows PowerShell 5.1 with captured output to check a successful installation, a missing desktop and an incompatible protocol.
 
 Build and check the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) on Windows. Use the CLI from a clean application build. The check copies its output folder to a temporary installation, unpacks the archive, resolves the launch command with the MCPB SDK and requests the MCP tool list.
 

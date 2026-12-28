@@ -23,6 +23,16 @@ export function checkInstructions(source, names, file) {
   return used
 }
 
+export function checkCliActions(source, help, file) {
+  // Only the usage line lists standalone actions. Summaries can contain the same words.
+  const usage = help.split(/\r?\n/).find(line => line.startsWith('openskitime help '))
+  assert.ok(usage, 'Missing CLI action synopsis')
+  const actions = new Set(usage.slice('openskitime '.length).split('|').map(part => part.trim().split(/\s+/)[0]))
+  for (const [, verb] of source.matchAll(/`openskitime ([^\s`]+)/g)) {
+    assert.ok(actions.has(verb), file + ' refers to an unknown CLI action ' + verb)
+  }
+}
+
 export async function listTools(executable, args, env) {
   const child = spawn(executable, args, { env, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] })
   const exit = once(child, 'close')
@@ -69,9 +79,7 @@ async function check(cli) {
     for (const file of files) {
       const source = readFileSync(join(root, file), 'utf8')
       references += checkInstructions(source, names, file)
-      for (const [, verb] of source.matchAll(/`openskitime ([a-z-]+)/g)) {
-        assert.ok(help.split(/\s+/).includes(verb), file + ' refers to an unknown CLI action ' + verb)
-      }
+      checkCliActions(source, help, file)
     }
     console.log(`Checked ${references} references in ${skills.length} skills and AGENTS.md against ${commands.length} commands and ${tools.length} MCP tools.`)
   } finally {
