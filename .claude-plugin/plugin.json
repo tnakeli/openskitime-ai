@@ -1,0 +1,10 @@
+{
+  "name": "openskitime",
+  "version": "0.1.0",
+  "description": "Work with the running OpenSkiTime desktop for entries, draws, race timing, reports and Live publishing.",
+  "author": {
+    "name": "OpenSkiTime",
+    "url": "https://github.com/tnakeli/openskitime-ai"
+  },
+  "homepage": "https://github.com/tnakeli/openskitime-ai"
+}

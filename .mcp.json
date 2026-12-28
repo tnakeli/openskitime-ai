@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "openskitime": {
+      "type": "stdio",
+      "command": "${LOCALAPPDATA}/Programs/OpenSkiTime/Cli/openskitime.exe",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

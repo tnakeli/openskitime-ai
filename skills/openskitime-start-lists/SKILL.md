@@ -1,0 +1,14 @@
+---
+name: openskitime-start-lists
+description: Prepare, inspect or revise OpenSkiTime Club and FIS draws, start lists, bibs and later runs.
+---
+
+# Draw and revise a start list
+
+Use `status` to identify the window, then `competitions.show` and `startlists.list` to select the race, field and run. Several fields can have the same run number. Use the list ID where needed. Check parameters with `find_command` or `openskitime describe`.
+
+1. Review `startlists.preview`. Check eligibility, groups, missing points, prior results and the proposed order for later runs. Report ambiguities. A preview is not a draw.
+2. With the preview's `basis` and a new request UUID, use `startlists.prepare` for a new list. If the operation drops manual moves, explain which list will be recreated. Use `startlists.redraw` only for an intended redraw or recreation. Use `startlists.block` for just one Club block. Never manipulate a seed or redraw to obtain a preferred order.
+3. For an instructed move use `startlists.move` with the actual reason and Jury reference. Keep bib assignment separate. Confirm the new revision, order and bibs with `startlists.show`. Explain the decision using `startlists.evidence`. If the basis expires, refresh the preview before proceeding.
+
+For `approval_required`, tell the operator exactly what to approve in the OpenSkiTime window, then wait using `wait_for_approval` or `requests.wait` with that ID. Respect a rejection. Never work around approval. On `outcome_unknown`, check that same ID and the saved outcome. Never send the action again.

@@ -1,0 +1,62 @@
+name: Check OpenSkiTime clients
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 6 * * 1'
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: windows-latest
+    outputs:
+      refs: ${{ steps.versions.outputs.refs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: node --test
+      - id: versions
+        run: |
+          $refs = node scripts/releases.mjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "refs=$refs" >> $env:GITHUB_OUTPUT
+      - run: npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb validate claude-desktop/manifest.json
+      - run: npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb pack claude-desktop openskitime.mcpb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: claude-desktop
+          path: openskitime.mcpb
+          if-no-files-found: error
+
+  catalogue:
+    needs: packages
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        version: ${{ fromJSON(needs.packages.outputs.refs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tnakeli/OpenSkiTime
+          ref: ${{ matrix.version }}
+          path: application
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/OpenSkiTime.Cli -c Release
+        working-directory: application
+      - run: node scripts/check-catalogue.mjs application/src/OpenSkiTime.Cli/bin/Release/net10.0/openskitime.exe
+      - run: ./scripts/build-codex.ps1 -Executable (Resolve-Path application/src/OpenSkiTime.Cli/bin/Release/net10.0/openskitime.exe).Path

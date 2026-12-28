@@ -1,0 +1,60 @@
+# OpenSkiTime AI
+
+Use a local AI client with the [OpenSkiTime desktop](https://github.com/tnakeli/OpenSkiTime) on Windows. The desktop stays open and owns the race. Its command line and MCP server ship with the application. This repository provides instructions and client packages.
+
+**Requires OpenSkiTime 0.8.0 or later.** Until that release is available, use a matching development build that includes `openskitime doctor`. Earlier public releases do not include these controls.
+
+## Get started
+
+Open the desktop. Under **Settings → AI control**, select **Allow read access**. In Codex or Claude Code with shell access, say
+
+> Take OpenSkiTime AI into use from github.com/tnakeli/openskitime-ai.
+
+The client can follow [the setup instructions](skills/openskitime-setup/SKILL.md) and run the installer below. Start a new conversation after setup and ask “Which OpenSkiTime window are you connected to, and what access do you have?”
+
+For **Claude Desktop**, download `openskitime.mcpb` from [Releases](https://github.com/tnakeli/openskitime-ai/releases), open it in Claude Desktop and review the local extension before installing. The extension expects the default Windows install location. It supplies MCP tools. The seven workflow skills are for shell clients. For a custom location, configure your client with the absolute path of the installed `Cli\openskitime.exe` and the single argument `mcp` over stdio.
+
+For **ChatGPT users**, use Codex. Ordinary chat support for a local server has not been verified.
+
+## Privacy and control
+
+The local connection runs as your Windows user. Tools can read personal race data, audit history and local paths. Your AI client may send this information to its provider. You are responsible for permission to share it. Check the client's settings, use a synthetic event for practice and switch off access when finished. Keep credentials and service addresses in OpenSkiTime.
+
+**Allow changes** is a separate choice. Leave optional approvals enabled while learning. Before approving, check the exact event, target and action. Rejection stops that request. Sending an official timing report always requires your verification and certification in the desktop. If an outcome is uncertain, check the original request in the same event. Do not send it again.
+
+Try “Show the missing race information”, “Explain why bib 12 has no finish time” or “Prepare a start list preview and wait”. Rankings during capture are provisional. Leave Timing yourself if a competitor is on course.
+
+## Install from a local checkout
+
+Choose one command in PowerShell, from the repository root.
+
+```powershell
+.\setup.ps1 -Client Codex
+.\setup.ps1 -Client ClaudeCode
+```
+
+With a custom installation, add `-Executable 'D:\OpenSkiTime\Cli\openskitime.exe'`. With several running windows, use `openskitime instances` and add `-Instance` followed by the chosen UUID. The choice verifies that window during setup. Select the intended instance again when working with multiple windows.
+
+The script checks desktop access with `openskitime doctor`, registers a user-level stdio server named `openskitime` using the client's CLI, installs seven skill files and verifies access again. Repeating setup keeps identical files. A conflicting server or a modified skill stops setup. Review your copy before updating. Setup leaves access and approval settings in the application unchanged.
+
+To disconnect, turn off access in the desktop. To remove the registration, use `codex mcp remove openskitime` or `claude mcp remove openskitime --scope user`. The skills are in the client's skills directory under the configured Codex or Claude home, normally `~/.codex/skills` or `~/.claude/skills`. Remove only the seven `openskitime-*` directories installed here after checking for local edits.
+
+## Optional plugin installation
+
+Choose either the setup script or a plugin to avoid duplicate tools. The [Claude Code plugin](https://code.claude.com/docs/en/plugins/manifest-reference) targets the default installation. Add the marketplace `tnakeli/openskitime-ai` and install `openskitime@openskitime-ai` in Claude Code.
+
+To build a [local Codex plugin](https://developers.openai.com/plugins/build/plugins) with the absolute path of your installed server, use the commands below. The generated folder contains a machine-specific `mcp.json`. Keep it local. Use a new destination with `-Destination` if you need to build another copy.
+
+```powershell
+$marketplace = .\scripts\build-codex.ps1
+codex plugin marketplace add $marketplace
+codex plugin add openskitime@openskitime-ai
+```
+
+## Compatibility checks
+
+See [client evaluation cases](evals/README.md). Run `node --test` and `node scripts/check-catalogue.mjs <path-to-openskitime.exe>` with Node.js 24. The check queries the CLI catalogue and the MCP tool list in an isolated data folder. It works without a running event. CI checks the minimum and latest stable desktop tags and the development branch. Before the first supported release it checks the development branch alone.
+
+On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills using temporary profiles, a real control pipe and synthetic status data.
+
+Build the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) with `npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb pack claude-desktop openskitime.mcpb`. Validate the archive and run the client checks before releasing it.

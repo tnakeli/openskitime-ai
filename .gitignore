@@ -1,0 +1,5 @@
+dist/
+node_modules/
+*.mcpb
+mcp.json
+!.mcp.json

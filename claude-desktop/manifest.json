@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.3",
+  "name": "openskitime",
+  "version": "0.1.0",
+  "description": "Work with the running OpenSkiTime desktop for entries, draws, race timing, reports and Live publishing.",
+  "author": {
+    "name": "OpenSkiTime",
+    "url": "https://github.com/tnakeli/openskitime-ai"
+  },
+  "homepage": "https://github.com/tnakeli/openskitime-ai",
+  "display_name": "OpenSkiTime",
+  "long_description": "Connect to an existing OpenSkiTime installation in the default Windows location. Enable read access in the desktop. Race data may be sent to your AI provider. Allow changes only when you want the client to operate the event.",
+  "server": {
+    "type": "binary",
+    "entry_point": "${HOME}/AppData/Local/Programs/OpenSkiTime/Cli/openskitime.exe",
+    "mcp_config": {
+      "command": "${HOME}/AppData/Local/Programs/OpenSkiTime/Cli/openskitime.exe",
+      "args": [
+        "mcp"
+      ]
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  }
+}
