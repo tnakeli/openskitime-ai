@@ -55,7 +55,7 @@ codex plugin add openskitime@openskitime-ai
 
 See [client evaluation cases](evals/README.md). Run `node --test` and `node scripts/check-catalogue.mjs <path-to-openskitime.exe>` with Node.js 24. The check queries the CLI catalogue and the MCP tool list in an isolated data folder. It works without a running event. CI checks the minimum and latest stable desktop tags and the development branch. Before the first supported release it checks the development branch alone.
 
-On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills using temporary profiles, a real control pipe and synthetic status data.
+On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills and conflicting server entries using temporary profiles, a real control pipe and synthetic status data.
 
 Build and check the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) on Windows. Use the CLI from a clean application build. The check copies its output folder to a temporary installation, unpacks the archive, resolves the launch command with the MCPB SDK and requests the MCP tool list.
 

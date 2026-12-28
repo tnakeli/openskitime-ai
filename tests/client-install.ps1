@@ -63,6 +63,30 @@ try {
   Set-Content -LiteralPath $custom -Value 'preserve this edit'
   try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch { if ($_.Exception.Message -notlike 'Existing skill * differs.*'){throw} }
   if ((Get-Content -LiteralPath $custom) -ne 'preserve this edit') {throw 'custom skill overwritten'}
-  Write-Host "$c installation, repeat and collision tests passed."
+
+  # A separate, fresh profile has an unrelated server with the same name.
+  # Test outside the plugin checkout so project settings cannot mask it.
+  $collision = (New-Item -ItemType Directory -Path (Join-Path $clientHome "conflict-$c")).FullName
+  if ($c -eq 'Codex') {
+   $env:CODEX_HOME=$collision
+   $exe='codex'
+   $add=@('mcp','add','openskitime','--',$cli,'help')
+  } else {
+   $env:CLAUDE_CONFIG_DIR=$collision
+   $exe='claude'
+   $add=@('mcp','add','--scope','user','--transport','stdio','openskitime','--',$cli,'help')
+  }
+  Push-Location -LiteralPath $clientHome
+  try {
+   $null=& $exe @add
+   if ($LASTEXITCODE) {throw 'Could not set up server collision'}
+   try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch {
+    if ($_.Exception.Message -notlike 'A different openskitime server is configured*') {throw}
+   }
+   $readback=& $exe mcp get openskitime
+   if ($LASTEXITCODE -or (($readback -join ' ') -notmatch 'args:\s*help')) {throw 'custom server overwritten'}
+   if (Test-Path -LiteralPath (Join-Path $collision 'skills/openskitime-setup/SKILL.md')) {throw 'unexpected skill on conflict'}
+  } finally { Pop-Location }
+  Write-Host "$c installation, repeat, custom skill and server collision tests passed."
  }
 } finally { $null = $server.DisposeAsync().AsTask().GetAwaiter().GetResult() }
