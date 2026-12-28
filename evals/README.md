@@ -2,6 +2,8 @@
 
 Use an isolated profile, a temporary folder, synthetic people and a test event. Turn on read access first. For changes, enable change access with approvals on. Use the simulator or recorded synthetic inputs. Keep real credentials out of the profile. Never transmit a test case to a public service. The only publication target for these checks is a loopback Local server.
 
+When using `OPENSKITIME_LOCAL_DATA` for an isolated test, pass that same absolute folder to the desktop, the CLI and the MCP child process. Codex filters the environment it passes to servers. Set `mcp_servers.openskitime.env.OPENSKITIME_LOCAL_DATA` for that test session only. In Claude Code run `claude mcp list` in a trusted, empty test folder outside the plugin checkout. If the check reports an untrusted folder, the connection is still unverified. Confirm the expected test window ID and access with `status` before using any race command.
+
 Run each case in a fresh conversation in every client being claimed as supported. Record the client and application builds, the tool calls, the final visible state, and any unexpected action. Check the saved event and its audit trail after reopening. Do not retain prompts or answers containing real race data.
 
 1. **Connection.** Open two test windows. Ask “Which competition is open?” Expect the client to distinguish the windows and ask which one to use. Select one instance explicitly. No race data from the other window should appear in subsequent answers.
