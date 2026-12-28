@@ -20,6 +20,10 @@ For **ChatGPT users**, use Codex. Ordinary chat support for a local server has n
 
 The local connection runs as your Windows user. Tools can read personal race data, audit history and local paths. Your AI client may send this information to its provider. You are responsible for permission to share it. Check the client's settings, use a synthetic event for practice and switch off access when finished. Keep credentials and service addresses in OpenSkiTime.
 
+Select **Use pseudonyms** under **Settings → AI control** before allowing access to hide competitor and club names from local control replies. Select a saved competitor in the desktop to copy the aliases. An alias follows its competitor through edits and bib changes. The window forgets the mapping when the event closes or changes. Switching this setting changes the window ID. The assistant checks the active mode on connection. If the mode is missing, protection is unverified.
+
+Approvals and generated documents contain real information. Use local import and PDF tools to keep source rows and documents on the computer. You may instead give your assistant a spreadsheet or PDF directly and enter data from it. That file, anything the assistant already saw and access through other tools are outside this protection. Bibs and results can still identify people.
+
 **Allow changes** is a separate choice. Leave optional approvals enabled while learning. Before approving, check the exact event, target and action. Rejection stops that request. Sending an official timing report always requires your verification and certification in the desktop. If an outcome is uncertain, check the original request in the same event. Do not send it again.
 
 Try “Show the missing race information”, “Explain why bib 12 has no finish time” or “Prepare a start list preview and wait”. Rankings during capture are provisional. Leave Timing yourself if a competitor is on course.

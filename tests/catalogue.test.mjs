@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync, readdirSync } from 'node:fs'
 import { checkCliActions, checkInstructions } from '../scripts/check-catalogue.mjs'
 
 test('CLI actions must occur in the synopsis, even when command summaries use those words', () => {
@@ -17,5 +18,14 @@ test('checks named commands and tools, including removed tools and hyphenated ve
     const missing = new Set(names)
     missing.delete(name)
     assert.throws(() => checkInstructions(instructions, missing, 'sample'), error => error.message.includes(name))
+  }
+})
+
+test('every installed workflow checks the privacy mode of the selected window', () => {
+  const skills = new URL('../skills/', import.meta.url)
+  for (const directory of readdirSync(skills, { withFileTypes: true }).filter(item => item.isDirectory())) {
+    const source = readFileSync(new URL(directory.name + '/SKILL.md', skills), 'utf8')
+    assert.match(source, /pseudonymised.*`status`.*`app\.status`/, directory.name)
+    assert.match(source, /app-issued aliases/, directory.name)
   }
 })

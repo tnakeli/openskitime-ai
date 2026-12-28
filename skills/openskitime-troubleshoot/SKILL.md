@@ -5,6 +5,8 @@ description: Diagnose OpenSkiTime connection failures, blocked or uncertain requ
 
 # Recover safely
 
+Check **pseudonymised** in `status` or `app.status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. With several windows, ask the operator for the Instance ID under Settings → AI control before reading any race. A mode change renews that ID. A closed or switched event invalidates its aliases. Ask for the new selection instead of probing other windows.
+
 Start with `openskitime doctor` or the MCP tool `status`. If no window answers, check that the desktop is open, the operator enabled read access and both processes run as the same local user. After an application upgrade restart the MCP client. With several windows use `openskitime instances` and explicitly select the intended instance.
 
 - If blocked, inspect `app.status` for read-only access, open editors, pending approvals and storage warnings. Leave access changes to the operator. On conflict read the current state and compare it with the original goal before proceeding.

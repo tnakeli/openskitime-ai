@@ -5,6 +5,8 @@ description: Prepare, inspect or revise OpenSkiTime Club and FIS draws, start li
 
 # Draw and revise a start list
 
+Check **pseudonymised** in `status` or `app.status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. Compare aliases, eligibility and counts across the preview and saved list. Use `competitors.show` with competition, run, list and bib for one current starter. Confirm the list again after a redraw or bib change.
+
 Use `status` to identify the window, then `competitions.show` and `startlists.list` to select the race, field and run. Several fields can have the same run number. Use the list ID where needed. Check parameters with `find_command` or `openskitime describe`.
 
 1. Review `startlists.preview`. Check eligibility, groups, missing points, prior results and the proposed order for later runs. Report ambiguities. A preview is not a draw.

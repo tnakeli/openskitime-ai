@@ -5,6 +5,8 @@ description: Operate OpenSkiTime race timing, manage HOLD and the start queue, i
 
 # Operate Timing
 
+Check **pseudonymised** in `status` or `app.status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. Verify the current field, run and list before associating a bib with an alias. Use `competitors.show` with competition, run, list and bib when needed. A bib can change. If a time or its evidence is withheld, ask for a local check.
+
 Read `app.status` before changing anything. Confirm the instance, competition, run and list. The armed run can differ from the run on display. Read `timing.state` and check device health and pending storage. Use `find_command` or `openskitime describe` for required evidence and arguments. During a run, make one change at a time with the latest `basis` and a fresh request UUID, then verify its effect.
 
 - Starting capture puts all positions on HOLD. Resume only the requested position, check the queue, then use `timing.expect` for a confirmed bib. HOLD keeps signals available for assignment. Never guess a bib, a time or a classification.
