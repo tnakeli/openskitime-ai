@@ -57,4 +57,12 @@ See [client evaluation cases](evals/README.md). Run `node --test` and `node scri
 
 On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills using temporary profiles, a real control pipe and synthetic status data.
 
-Build the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) with `npm exec --yes --package=@anthropic-ai/mcpb@2.1.2 -- mcpb pack claude-desktop openskitime.mcpb`. Validate the archive and run the client checks before releasing it.
+Build and check the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) on Windows. Use the CLI from a clean application build. The check copies its output folder to a temporary installation, unpacks the archive, resolves the launch command with the MCPB SDK and requests the MCP tool list.
+
+```powershell
+npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund @anthropic-ai/mcpb@2.1.2
+npm exec -- mcpb pack claude-desktop openskitime.mcpb
+node scripts/check-extension.mjs <path-to-built-openskitime.exe> openskitime.mcpb
+```
+
+Run the client checks in Claude Desktop before releasing the package.

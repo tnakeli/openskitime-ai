@@ -23,8 +23,8 @@ export function checkInstructions(source, names, file) {
   return used
 }
 
-async function listTools(executable, prefix, env) {
-  const child = spawn(executable, [...prefix, 'mcp'], { env, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] })
+export async function listTools(executable, args, env) {
+  const child = spawn(executable, args, { env, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] })
   const exit = once(child, 'close')
   const timer = setTimeout(() => child.kill(), 20000)
   const reader = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
@@ -59,7 +59,7 @@ async function check(cli) {
   try {
     const run = (...args) => execFileSync(executable, [...prefix, ...args], { env, encoding: 'utf8', windowsHide: true, timeout: 20000 })
     const commands = JSON.parse(run('describe', '--json')).map(command => command.name)
-    const tools = await listTools(executable, prefix, env)
+    const tools = await listTools(executable, [...prefix, 'mcp'], env)
     const names = new Set([...commands, ...tools])
     const help = run('help')
     const skills = readdirSync(join(root, 'skills'), { withFileTypes: true }).filter(item => item.isDirectory())
