@@ -20,13 +20,19 @@ foreach ($file in 'setup.ps1','compatibility.json','AGENTS.md','skills\openskiti
 }
 git -C $remote add .
 git -C $remote commit -q -m first
-$copy = & $sync
+$copy = & $sync 2>&1
 if ($copy -ne (Join-Path $root 'OpenSkiTime\AI\openskitime-ai')) { throw 'Unexpected clone path' }
 [IO.File]::WriteAllText((Join-Path $remote 'AGENTS.md'), 'second')
 git -C $remote commit -q -am second
 $null = & $sync
 $readme = Join-Path $copy 'AGENTS.md'
 if ([IO.File]::ReadAllText($readme) -ne 'second') { throw 'Missing update' }
+$env:GIT_CONFIG_KEY_0 = "url.$root/missing.insteadOf"
+try { $null = & $sync 2>&1; throw 'Expected an offline error' } catch {
+    if ($_.Exception.Message -notlike 'Update unavailable*offline.*') { throw }
+}
+if ([IO.File]::ReadAllText($readme) -ne 'second') { throw 'Lost offline copy' }
+$env:GIT_CONFIG_KEY_0 = "url.$remote.insteadOf"
 [IO.File]::WriteAllText($readme, 'keep')
 try { & $sync; throw 'Expected a dirty checkout refusal' } catch {
     if ($_.Exception.Message -notlike 'Local changes*') { throw }

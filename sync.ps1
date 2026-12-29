@@ -10,6 +10,17 @@ $root = Join-Path $env:LOCALAPPDATA 'OpenSkiTime\AI'
 $checkout = Join-Path $root 'openskitime-ai'
 $null = [IO.Directory]::CreateDirectory($root)
 
+function Invoke-CompanionGit([string[]] $GitArgs, [string] $Failure) {
+    # Under Windows PowerShell, captured stderr can become a terminating error
+    # even for Git hints. Only return the requested stdout on a successful exit.
+    $ErrorActionPreference = 'Continue'
+    $result = & $git @GitArgs 2>$null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) { throw $Failure }
+    return $result
+}
+
 if ($Archive) {
     # GitHub's main.zip has one top-level directory. Extract to a fresh folder
     # every time so even an edited copy from a previous download stays intact.
@@ -22,8 +33,8 @@ if ($Archive) {
     $git = (Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue).Source
     if (!$git) { throw 'Download main.zip from tnakeli/openskitime-ai and run sync.ps1 -Archive with its path.' }
     if (!(Test-Path -LiteralPath $checkout)) {
-        & $git clone --quiet --branch main -- $official $checkout
-        if ($LASTEXITCODE) { throw 'Cannot clone OpenSkiTime AI. Check the connection or use the official ZIP.' }
+        $null = Invoke-CompanionGit @('clone','--quiet','--branch','main','--',$official,$checkout) `
+            'Cannot clone OpenSkiTime AI. Check the connection or use the official ZIP.'
     } else {
         $metadata = Join-Path $checkout '.git'
         if (!(Test-Path -LiteralPath $metadata -PathType Container) -or
@@ -31,18 +42,19 @@ if ($Archive) {
             ((Get-Item -LiteralPath $metadata -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw 'The local folder is not a regular Git checkout. Keep it and review the folder before updating.'
         }
-        $origin = & $git -C $checkout config --get-all remote.origin.url
-        if ($LASTEXITCODE -or $origin -isnot [string] -or $origin -cne $official) { throw 'The OpenSkiTime AI origin differs. No update was made.' }
-        $branch = & $git -C $checkout branch --show-current
-        if ($LASTEXITCODE -or $branch -cne 'main') { throw 'The local branch is not main. No update was made.' }
-        $edits = & $git -C $checkout status --porcelain --untracked-files=all --ignored
-        if ($LASTEXITCODE -or $edits) { throw 'Local changes in OpenSkiTime AI. Keep them and review the checkout before updating.' }
-        & $git -C $checkout fetch --quiet --no-tags origin refs/heads/main
-        if ($LASTEXITCODE) { throw 'Update unavailable. You can keep using the installed skills offline.' }
-        & $git -C $checkout merge-base --is-ancestor HEAD FETCH_HEAD
-        if ($LASTEXITCODE) { throw 'Local commits differ from the official main branch. No update was made.' }
-        & $git -C $checkout merge --quiet --ff-only FETCH_HEAD | Out-Null
-        if ($LASTEXITCODE) { throw 'Fast-forward update failed. Inspect the local checkout.' }
+        $here = @('-C',$checkout)
+        $origin = Invoke-CompanionGit ($here + @('config','--get-all','remote.origin.url')) 'Cannot verify the OpenSkiTime AI origin.'
+        if ($origin -isnot [string] -or $origin -cne $official) { throw 'The OpenSkiTime AI origin differs. No update was made.' }
+        $branch = Invoke-CompanionGit ($here + @('branch','--show-current')) 'Cannot verify the OpenSkiTime AI branch.'
+        if ($branch -cne 'main') { throw 'The local branch is not main. No update was made.' }
+        $edits = Invoke-CompanionGit ($here + @('status','--porcelain','--untracked-files=all','--ignored')) 'Cannot check for local changes.'
+        if ($edits) { throw 'Local changes in OpenSkiTime AI. Keep them and review the checkout before updating.' }
+        $null = Invoke-CompanionGit ($here + @('fetch','--quiet','--no-tags','origin','refs/heads/main')) `
+            'Update unavailable. You can keep using the installed skills offline.'
+        $null = Invoke-CompanionGit ($here + @('merge-base','--is-ancestor','HEAD','FETCH_HEAD')) `
+            'Local commits differ from the official main branch. No update was made.'
+        $null = Invoke-CompanionGit ($here + @('merge','--quiet','--ff-only','FETCH_HEAD')) `
+            'Fast-forward update failed. Inspect the local checkout.'
     }
 }
 
