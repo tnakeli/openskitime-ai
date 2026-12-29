@@ -23,6 +23,10 @@ git -C $remote add --force -- @files
 if ($LASTEXITCODE) { throw 'Cannot stage the test files' }
 git -C $remote commit -q -m first
 if ($LASTEXITCODE -or @(git -C $remote ls-files).Count -ne $files.Count) { throw 'Incomplete Git fixture' }
+# Windows runners can have several git.exe locations. Only the first should run.
+[IO.File]::WriteAllText((Join-Path $root 'git.exe'), '')
+$env:PATH += ";$root"
+if (@(Get-Command git.exe -CommandType Application).Count -lt 2) { throw 'Expected two Git paths' }
 Write-Output "Testing first clone"
 $copy = & $sync 2>&1
 if ($copy -ne (Join-Path $root 'OpenSkiTime\AI\openskitime-ai')) { throw 'Unexpected clone path' }

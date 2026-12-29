@@ -15,9 +15,10 @@ function Invoke-CompanionGit([string[]] $GitArgs, [string] $Failure) {
     # even for Git hints. Only return the requested stdout on a successful exit.
     $ErrorActionPreference = 'Continue'
     $result = & $git @GitArgs 2>$null
+    $ok = $?
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
-    if ($code -ne 0) { throw $Failure }
+    if (!$ok -or $code -ne 0) { throw $Failure }
     return $result
 }
 
@@ -30,7 +31,7 @@ if ($Archive) {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)
     $checkout = Join-Path $folder 'openskitime-ai-main'
 } else {
-    $git = (Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue).Source
+    $git = (Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
     if (!$git) { throw 'Download main.zip from tnakeli/openskitime-ai and run sync.ps1 -Archive with its path.' }
     if (!(Test-Path -LiteralPath $checkout)) {
         $null = Invoke-CompanionGit @('clone','--quiet','--branch','main','--',$official,$checkout) `
