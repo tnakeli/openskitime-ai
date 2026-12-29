@@ -81,12 +81,30 @@ try {
  Test-WindowsPowerShellSetup ''
  $env:CODEX_HOME=Join-Path $clientHome '.codex'
  foreach ($c in @('Codex','ClaudeCode')) {
-  foreach ($n in 1,2) {
-   $output = & $installer -Client $c -Executable $cli
-   if ($output -match 'must not appear' -or !($output -match 'confirmed read access')) { throw 'Unexpected setup log' }
-  }
   $config=if ($c -eq 'Codex') {$env:CODEX_HOME} else {$env:CLAUDE_CONFIG_DIR}
+  $savedPath=Join-Path $config 'skills/openskitime-setup/cli-path.txt'
+  # No client binary is needed to install skills or use a custom OpenSkiTime CLI.
+  $oldPath=$env:PATH
+  try {
+   $env:PATH=$env:SystemRoot + '\System32'
+   foreach ($n in 1,2) {
+    $output = & $installer -Client $c -Executable $cli
+    if ($output -match 'must not appear|MCP' -or !($output -match 'confirmed read access')) { throw 'Unexpected CLI setup log' }
+   }
+  } finally { $env:PATH=$oldPath }
   if ((Get-ChildItem -LiteralPath (Join-Path $config 'skills') -Directory).Count -ne 7){throw "Skills missing for $c"}
+  if ([IO.File]::ReadAllText($savedPath) -ne $cli) {throw "Wrong CLI path for $c"}
+  if ((& ([IO.File]::ReadAllText($savedPath)) app status --json | ConvertFrom-Json).result.instance -ne $dispatch.Instance) {throw 'CLI could not read the intended window'}
+  [IO.File]::WriteAllText($savedPath,'preserve this path')
+  try { & $installer -Client $c -Executable $cli; throw 'expected a path conflict' } catch {
+   if ($_.Exception.Message -notlike 'The saved OpenSkiTime CLI path differs*') { throw }
+  }
+  if ([IO.File]::ReadAllText($savedPath) -ne 'preserve this path') { throw 'custom path overwritten' }
+  [IO.File]::WriteAllText($savedPath,$cli)
+  foreach ($n in 1,2) {
+   $output = & $installer -Client $c -Executable $cli -EnableMcp
+   if ($output -match 'must not appear' -or !($output -match 'MCP registration confirmed')) { throw 'MCP opt-in failed' }
+  }
   $custom=Join-Path $config 'skills/openskitime-setup/SKILL.md'
   Set-Content -LiteralPath $custom -Value 'preserve this edit'
   try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch { if ($_.Exception.Message -notlike 'Existing skill * differs.*'){throw} }
@@ -114,15 +132,18 @@ try {
    try {
     $null=& $exe @add
     if ($LASTEXITCODE) {throw 'Could not set up server collision'}
-    try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch {
+    try { & $installer -Client $c -Executable $cli -EnableMcp; throw 'expected a refusal' } catch {
      if ($_.Exception.Message -notlike 'A different openskitime server is configured*') {throw}
     }
+    $collisionSkill=Join-Path $collision 'skills/openskitime-setup/SKILL.md'
+    if (Test-Path -LiteralPath $collisionSkill) {throw 'unexpected skill on MCP conflict'}
+    $null=& $installer -Client $c -Executable $cli
+    if (!(Test-Path -LiteralPath $collisionSkill)) {throw 'CLI setup blocked by existing MCP server'}
     $readback=& $exe mcp get openskitime
     $expected=if ($kind -eq 'environment') {'OPENSKITIME_LOCAL_DATA'} else {'args:\s*help'}
     if ($LASTEXITCODE -or (($readback -join ' ') -notmatch $expected)) {throw 'custom server overwritten'}
-    if (Test-Path -LiteralPath (Join-Path $collision 'skills/openskitime-setup/SKILL.md')) {throw 'unexpected skill on conflict'}
    } finally { Pop-Location }
   }
-  Write-Host "$c installation, repeat, custom skill and server collision tests passed."
+  Write-Host "$c CLI installation, repeat, custom path and skill, optional MCP and server collision tests passed."
  }
 } finally { $null = $server.DisposeAsync().AsTask().GetAwaiter().GetResult() }

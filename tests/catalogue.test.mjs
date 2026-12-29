@@ -25,7 +25,7 @@ test('every installed workflow checks the privacy mode of the selected window', 
   const skills = new URL('../skills/', import.meta.url)
   for (const directory of readdirSync(skills, { withFileTypes: true }).filter(item => item.isDirectory())) {
     const source = readFileSync(new URL(directory.name + '/SKILL.md', skills), 'utf8')
-    assert.match(source, /pseudonymised.*`status`.*`app\.status`/, directory.name)
+    assert.match(source, /pseudonymised.*`app\.status`.*`status`/, directory.name)
     assert.match(source, /app-issued aliases/, directory.name)
   }
 })

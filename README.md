@@ -6,11 +6,11 @@ Use a local AI client with the [OpenSkiTime desktop](https://github.com/tnakeli/
 
 ## Get started
 
-Open the desktop. Under **Settings → AI control**, select **Allow read access**. In Codex or Claude Code with shell access, say
+**Codex and Claude Code use the CLI by default.** Open OpenSkiTime. Under **Settings → AI control**, select **Use pseudonyms** first if you want to hide names and clubs, then **Allow read access**. In a conversation with shell access, say
 
-> Take OpenSkiTime AI into use from github.com/tnakeli/openskitime-ai.
+> Set up OpenSkiTime AI from github.com/tnakeli/openskitime-ai.
 
-The client can follow [the setup instructions](skills/openskitime-setup/SKILL.md) and run the installer below. Start a new conversation after setup and ask “Which OpenSkiTime window are you connected to, and what access do you have?”
+The assistant follows the [setup instructions](skills/openskitime-setup/SKILL.md), checks the connection and installs seven skills. You can continue in the same conversation. Try “Which OpenSkiTime window are you connected to, and what access do you have?” To use MCP in either client, [request it explicitly](#optional-mcp-for-codex-and-claude-code).
 
 For **Claude Desktop**, download `openskitime.mcpb` from [Releases](https://github.com/tnakeli/openskitime-ai/releases), open it in Claude Desktop and review the local extension before installing. The extension expects the default Windows install location. It supplies MCP tools. The seven workflow skills are for shell clients. For a custom location, configure your client with the absolute path of the installed `Cli\openskitime.exe` and the single argument `mcp` over stdio.
 
@@ -39,13 +39,19 @@ Choose one command in PowerShell, from the repository root.
 
 With a custom installation, add `-Executable 'D:\OpenSkiTime\Cli\openskitime.exe'`. With several running windows, use `openskitime instances` and add `-Instance` followed by the chosen UUID. The choice verifies that window during setup. Select the intended instance again when working with multiple windows.
 
-The script checks desktop access with `openskitime doctor`, registers a user-level stdio server named `openskitime` using the client's CLI, installs seven skill files and verifies access again. Repeating setup keeps identical files. A conflicting server or a modified skill stops setup. Review your copy before updating. Setup leaves access and approval settings in the application unchanged.
+The script checks access with `openskitime doctor`, installs the skills in the selected client’s profile and verifies the connection again. It remembers the executable in `skills/openskitime-setup/cli-path.txt` for future conversations. This also works without a separate Codex or Claude command on PATH. The default install leaves MCP servers and desktop permissions unchanged.
+
+Repeating setup keeps identical files. If a skill or the saved path differs, setup stops. Review your local changes first. To update older skills, move the seven previous `openskitime-*` folders to a backup location outside the skills directory, then run setup again.
+
+## Optional MCP for Codex and Claude Code
+
+If you want MCP, add `-EnableMcp` to the same setup command. This requires the client’s command-line tool. Setup checks the user-level `openskitime` server and registers the local executable over stdio if needed. A conflicting registration stops this optional step.
 
 Your client can still restrict servers for an individual project. In Claude Code, run `claude mcp list` in the project where you plan to work. A “Not checked” result means the connection still needs verification. Check the window ID and access with the `status` tool in a new conversation before working with a race.
 
-To disconnect, turn off access in the desktop. To remove the registration, use `codex mcp remove openskitime` or `claude mcp remove openskitime --scope user`. The skills are in the client's skills directory under the configured Codex or Claude home, normally `~/.codex/skills` or `~/.claude/skills`. Remove only the seven `openskitime-*` directories installed here after checking for local edits.
+To disconnect, turn off access in the desktop. If you opted into MCP, remove the registration with `codex mcp remove openskitime` or `claude mcp remove openskitime --scope user`. The skills are in the client's skills directory under the configured Codex or Claude home, normally `~/.codex/skills` or `~/.claude/skills`. Remove only the seven `openskitime-*` directories installed here after checking for local edits.
 
-## Optional plugin installation
+## Optional MCP plugins
 
 Choose either the setup script or a plugin to avoid duplicate tools. The [Claude Code plugin](https://code.claude.com/docs/en/plugins/manifest-reference) targets the default installation. Add the marketplace `tnakeli/openskitime-ai` and install `openskitime@openskitime-ai` in Claude Code.
 
@@ -61,7 +67,7 @@ codex plugin add openskitime@openskitime-ai
 
 See [client evaluation cases](evals/README.md). Run `node --test` and `node scripts/check-catalogue.mjs <path-to-openskitime.exe>` with Node.js 24. The check queries the CLI catalogue and the MCP tool list in an isolated data folder. It works without a running event. CI checks the minimum and latest stable desktop tags and the development branch. Before the first supported release it checks the development branch alone.
 
-On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks installation, a second setup and preservation of edited skills and conflicting server entries using temporary profiles, a real control pipe and synthetic status data. It also runs Windows PowerShell 5.1 with captured output to check a successful installation, a missing desktop and an incompatible protocol.
+On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks CLI setup without client commands on PATH, repeat installation, MCP opt-in and preservation of edited skills, executable paths and conflicting server entries using temporary profiles, a real control pipe and synthetic status data. It also runs Windows PowerShell 5.1 with captured output to check a successful installation, a missing desktop and an incompatible protocol.
 
 Build and check the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) on Windows. Use the CLI from a clean application build. The check copies its output folder to a temporary installation, unpacks the archive, resolves the launch command with the MCPB SDK and requests the MCP tool list.
 

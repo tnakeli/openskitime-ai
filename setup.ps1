@@ -5,7 +5,8 @@ param(
     [ValidateSet('Codex','ClaudeCode')]
     [string] $Client,
     [string] $Executable = (Join-Path $env:LOCALAPPDATA 'Programs\OpenSkiTime\Cli\openskitime.exe'),
-    [Guid] $Instance = [Guid]::Empty
+    [Guid] $Instance = [Guid]::Empty,
+    [switch] $EnableMcp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +21,7 @@ if ($Executable -notmatch '^[A-Za-z]:[\\/]' -or [IO.Path]::GetFileName($Executab
 $Executable = (Get-Item -LiteralPath $Executable).FullName
 $useCodex = $Client -eq 'Codex'
 $clientCommand = if ($useCodex) { 'codex' } else { 'claude' }
-$null = Get-Command $clientCommand -ErrorAction Stop
+if ($EnableMcp) { $null = Get-Command $clientCommand -ErrorAction Stop }
 $profileRoot = if ($useCodex) {
     if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
 } else {
@@ -97,27 +98,47 @@ foreach ($suffix in 'setup','prepare-race','start-lists','race-day','results-and
     }
 }
 
-# Claude Code discovers project-level servers from its working directory. Check
-# the user's registration outside this checkout, which also ships a plugin.
-Push-Location -LiteralPath (Split-Path -Parent $Executable)
-try {
-    if (!(Test-OpenSkiTimeRegistration)) {
-        $add = if ($useCodex) { @('mcp', 'add', 'openskitime', '--', $Executable, 'mcp') }
-               else { @('mcp', 'add', '--scope', 'user', '--transport', 'stdio', 'openskitime', '--', $Executable, 'mcp') }
-        $ErrorActionPreference = 'Continue'
-        $null = & $clientCommand @add 2>$null
-        $code = $LASTEXITCODE
-        $ErrorActionPreference = 'Stop'
-        if ($code -ne 0 -or !(Test-OpenSkiTimeRegistration)) { throw 'MCP registration was not confirmed.' }
-    }
+# Keep the verified path available to the skills in future sessions without changing PATH.
+$pathFile = Join-Path $skillRoot 'openskitime-setup\cli-path.txt'
+$hasPath = Test-Path -LiteralPath $pathFile
+if ($hasPath -and [IO.File]::ReadAllText($pathFile) -ne $Executable) {
+    throw 'The saved OpenSkiTime CLI path differs. Review cli-path.txt in the openskitime-setup skill before changing installations.'
 }
-finally { Pop-Location }
+
+if ($EnableMcp) {
+    # Claude Code discovers project-level servers from its working directory. Check
+    # the user's registration outside this checkout, which also ships a plugin.
+    Push-Location -LiteralPath (Split-Path -Parent $Executable)
+    try {
+        if (!(Test-OpenSkiTimeRegistration)) {
+            $add = if ($useCodex) { @('mcp', 'add', 'openskitime', '--', $Executable, 'mcp') }
+                   else { @('mcp', 'add', '--scope', 'user', '--transport', 'stdio', 'openskitime', '--', $Executable, 'mcp') }
+            $ErrorActionPreference = 'Continue'
+            $null = & $clientCommand @add 2>$null
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = 'Stop'
+            if ($code -ne 0 -or !(Test-OpenSkiTimeRegistration)) { throw 'MCP registration was not confirmed.' }
+        }
+    }
+    finally { Pop-Location }
+}
 $null = [IO.Directory]::CreateDirectory($skillRoot)
 foreach ($item in $pending) {
     $null = New-Item -ItemType Directory -Path $item.Target
     [IO.File]::Copy($item.Source, (Join-Path $item.Target 'SKILL.md'), $false)
 }
 
+if (!$hasPath) {
+    $stream = [IO.File]::Open($pathFile, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Executable)
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally { $stream.Dispose() }
+}
+
 $Instance = [Guid]$status.instance
 $confirmed = Test-OpenSkiTimeAccess
-Write-Output "OpenSkiTime $($confirmed.version) confirmed $($confirmed.access) access. $Client has the local MCP registration and seven skills. Start a new conversation and check the status tool."
+Write-Output "OpenSkiTime $($confirmed.version) confirmed $($confirmed.access) access. $Client can use the CLI and seven skills."
+if ($EnableMcp) {
+    Write-Output 'MCP registration confirmed. Check the status tool in a new conversation.'
+}
