@@ -36,6 +36,9 @@ $ErrorActionPreference = 'Stop'
 try {
  $result = & $env:OST_TEST_INSTALLER -Client Codex -Executable $env:OST_TEST_CLI 2>&1
  if ($env:OST_TEST_ERROR -or !($result -match 'confirmed read access')) { throw 'Unexpected installation outcome' }
+ $pathFile = Join-Path $env:CODEX_HOME 'skills/openskitime-setup/cli-path.txt'
+ $cli = Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8
+ if ($cli -cne $env:OST_TEST_CLI -or !((& $cli doctor --json | ConvertFrom-Json).access -eq 'read')) { throw 'Windows PowerShell lost the saved CLI path' }
 } catch {
  if (!$env:OST_TEST_ERROR -or $_.Exception.Message -notlike $env:OST_TEST_ERROR) { throw }
 }
@@ -78,7 +81,12 @@ try {
  Test-WindowsPowerShellSetup 'The desktop did not confirm compatible control access*'
  $env:OST_TEST_INSTALLER = $installer
  $env:CODEX_HOME=(New-Item -ItemType Directory -Path (Join-Path $clientHome 'codex-ps51')).FullName
+ # Include a space and a non-ASCII character in the custom installation path.
+ $customCli = Join-Path $clientHome 'Mäen ajanotto'
+ Copy-Item -LiteralPath (Split-Path -Parent $cli) -Destination $customCli -Recurse
+ $env:OST_TEST_CLI = Join-Path $customCli 'openskitime.exe'
  Test-WindowsPowerShellSetup ''
+ $env:OST_TEST_CLI = $cli
  $env:CODEX_HOME=Join-Path $clientHome '.codex'
  foreach ($c in @('Codex','ClaudeCode')) {
   $config=if ($c -eq 'Codex') {$env:CODEX_HOME} else {$env:CLAUDE_CONFIG_DIR}

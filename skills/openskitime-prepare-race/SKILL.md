@@ -5,7 +5,9 @@ description: Set up an OpenSkiTime event, prepare competitions, enter athletes, 
 
 # Prepare a race
 
-In Codex and Claude Code, use the CLI unless the operator requests MCP. Read the executable path from the installed `openskitime-setup/cli-path.txt`. Use `openskitime doctor` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
+In Codex and Claude Code, use the CLI by default. For an explicit MCP request or when invoked through the optional OpenSkiTime MCP plugin, use its tools directly. The plugin needs no CLI path file.
+
+For CLI access, read the installed `openskitime-setup/cli-path.txt` with `$cli = Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8`. If missing, follow the setup skill. Use `& $cli doctor --json` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
 
 Check **pseudonymised** in `app.status` or the MCP tool `status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. For bib edits, identify one current list with `startlists.list`. Call `competitors.show` with competition, run, list and bib. For a known Competitor alias, pass it as the ID instead. Send the returned ID and basis with the exact Club alias to `competitors.save`. Leave person name fields out of a club change. If the operator directly supplies a real club name beginning with “Club ”, use the club_name field instead of club. Never use club_name for aliases. After a conflict check the current list and bib again. Never invent aliases or submit one as a name. For a protected local import give the application the path. Review counts and ask the operator to inspect hidden rows, warnings and clears locally. Never mark them reviewed yourself.
 

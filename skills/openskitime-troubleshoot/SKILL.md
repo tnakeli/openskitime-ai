@@ -5,7 +5,9 @@ description: Diagnose OpenSkiTime connection failures, blocked or uncertain requ
 
 # Recover safely
 
-In Codex and Claude Code, use the CLI unless the operator requests MCP. Read the executable path from the installed `openskitime-setup/cli-path.txt`. Use `openskitime doctor` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
+In Codex and Claude Code, use the CLI by default. For an explicit MCP request or when invoked through the optional OpenSkiTime MCP plugin, use its tools directly. The plugin needs no CLI path file.
+
+For CLI access, read the installed `openskitime-setup/cli-path.txt` with `$cli = Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8`. If missing, follow the setup skill. Use `& $cli doctor --json` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
 
 Check **pseudonymised** in `app.status` or the MCP tool `status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. With several windows, ask the operator for the Instance ID under Settings → AI control before reading any race. A mode change renews that ID. A closed or switched event invalidates its aliases. Ask for the new selection instead of probing other windows.
 

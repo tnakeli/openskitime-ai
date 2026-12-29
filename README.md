@@ -53,7 +53,7 @@ To disconnect, turn off access in the desktop. If you opted into MCP, remove the
 
 ## Optional MCP plugins
 
-Choose either the setup script or a plugin to avoid duplicate tools. The [Claude Code plugin](https://code.claude.com/docs/en/plugins/manifest-reference) targets the default installation. Add the marketplace `tnakeli/openskitime-ai` and install `openskitime@openskitime-ai` in Claude Code.
+Choose either the setup script or a plugin to avoid duplicate tools. Workflows invoked through a plugin use its MCP tools directly, without a saved CLI path. The [Claude Code plugin](https://code.claude.com/docs/en/plugins/manifest-reference) targets the default installation. Add the marketplace `tnakeli/openskitime-ai` and install `openskitime@openskitime-ai` in Claude Code.
 
 To build a [local Codex plugin](https://developers.openai.com/plugins/build/plugins) with the absolute path of your installed server, use the commands below. The generated folder contains a machine-specific `mcp.json`. Keep it local. Use a new destination with `-Destination` if you need to build another copy.
 
