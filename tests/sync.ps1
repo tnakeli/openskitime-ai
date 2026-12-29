@@ -15,15 +15,20 @@ $env:GIT_AUTHOR_NAME = $env:GIT_COMMITTER_NAME = 'Test'
 $env:GIT_AUTHOR_EMAIL = $env:GIT_COMMITTER_EMAIL = 'fixture@example.invalid'
 git init -q -b main $remote
 $null = [IO.Directory]::CreateDirectory((Join-Path $remote 'skills\openskitime-setup'))
-foreach ($file in 'setup.ps1','compatibility.json','AGENTS.md','skills\openskitime-setup\SKILL.md') {
+$files = @('setup.ps1','compatibility.json','AGENTS.md','skills/openskitime-setup/SKILL.md')
+foreach ($file in $files) {
     [IO.File]::WriteAllText((Join-Path $remote $file), 'first')
 }
-git -C $remote add .
+git -C $remote add --force -- @files
+if ($LASTEXITCODE) { throw 'Cannot stage the test files' }
 git -C $remote commit -q -m first
+if ($LASTEXITCODE -or @(git -C $remote ls-files).Count -ne $files.Count) { throw 'Incomplete Git fixture' }
+Write-Output "Testing first clone"
 $copy = & $sync 2>&1
 if ($copy -ne (Join-Path $root 'OpenSkiTime\AI\openskitime-ai')) { throw 'Unexpected clone path' }
 [IO.File]::WriteAllText((Join-Path $remote 'AGENTS.md'), 'second')
 git -C $remote commit -q -am second
+Write-Output 'Testing update'
 $null = & $sync
 $readme = Join-Path $copy 'AGENTS.md'
 if ([IO.File]::ReadAllText($readme) -ne 'second') { throw 'Missing update' }
@@ -43,7 +48,16 @@ try { & $sync; throw 'Expected an origin refusal' } catch {
     if ($_.Exception.Message -notlike 'The OpenSkiTime AI origin differs*') { throw }
 }
 $zip = Join-Path $root 'main.zip'
-git -C $remote archive --format=zip --prefix=openskitime-ai-main/ "--output=$zip" HEAD
+# Build the ZIP independently of Git, using the entry paths of a GitHub archive.
+Write-Output 'Testing ZIP extraction'
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($file in $files) {
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $remote $file), "openskitime-ai-main/$file")
+    }
+} finally { $archive.Dispose() }
 $env:PATH = "$env:SystemRoot\System32"
 $one = & $sync -Archive $zip
 [IO.File]::WriteAllText((Join-Path $one 'AGENTS.md'), 'custom')

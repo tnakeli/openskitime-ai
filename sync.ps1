@@ -59,6 +59,6 @@ if ($Archive) {
 }
 
 foreach ($file in 'setup.ps1','compatibility.json','AGENTS.md','skills\openskitime-setup\SKILL.md') {
-    if (!(Test-Path -LiteralPath (Join-Path $checkout $file) -PathType Leaf)) { throw 'Incomplete OpenSkiTime AI checkout.' }
+    if (!(Test-Path -LiteralPath (Join-Path $checkout $file) -PathType Leaf)) { throw "Incomplete OpenSkiTime AI checkout. Missing $file." }
 }
 Write-Output $checkout
