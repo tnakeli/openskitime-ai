@@ -70,10 +70,80 @@ public class SetupSmokeDispatcher : IControlDispatcher {
  }
 }
 '@
+function Test-OfflineSkills {
+    # Assemble an archive from the working files. The client sees no Git,
+    # client binaries, GitHub or desktop source checkout during installation.
+    $archive = Join-Path $clientHome 'main.zip'
+    $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $sources = @(git ls-files)
+        if ($LASTEXITCODE -ne 0 -or !$sources) { throw 'Cannot prepare companion ZIP fixture.' }
+        foreach ($file in $sources) {
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Get-Item -LiteralPath $file).FullName, "openskitime-ai-main/$file")
+        }
+    } finally { $zip.Dispose() }
+
+    $oldPath = $env:PATH
+    $codex = $env:CODEX_HOME
+    $claude = $env:CLAUDE_CONFIG_DIR
+    $sync = Join-Path $PSScriptRoot '..\sync.ps1'
+    Push-Location -LiteralPath $clientHome
+    try {
+        $env:PATH = "$env:SystemRoot\System32"
+        if (Get-Command git.exe -ErrorAction SilentlyContinue) { throw 'Git still available in the offline test.' }
+        function Invoke-WebRequest { throw 'Offline setup must not download anything.' }
+        function Invoke-RestMethod { throw 'Offline setup must not call a web service.' }
+        $copy = & $sync -Archive $archive
+        $install = Join-Path $copy 'setup.ps1'
+        $skills = @(Get-ChildItem -LiteralPath (Join-Path $copy 'skills') -Directory)
+        if ($skills.Count -ne 7) { throw 'Incomplete companion archive.' }
+        foreach ($client in 'Codex','ClaudeCode') {
+            foreach ($legacy in $false,$true) {
+                $homeDir = Join-Path $clientHome "offline-$client-$legacy"
+                if ($client -eq 'Codex') { $env:CODEX_HOME = $homeDir } else { $env:CLAUDE_CONFIG_DIR = $homeDir }
+                $skillDir = Join-Path $homeDir 'skills'
+                $pathFile = Join-Path $skillDir 'openskitime-setup\cli-path.txt'
+                $expected = @{}
+                foreach ($skill in $skills) {
+                    $file = Join-Path $skillDir "$($skill.Name)\SKILL.md"
+                    $source = Join-Path $skill.FullName 'SKILL.md'
+                    if ($legacy) {
+                        $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $file))
+                        [IO.File]::WriteAllText($file, "Local $($skill.Name). Do not run setup.ps1.")
+                        $source = $file
+                    }
+                    $expected[$file] = (Get-FileHash -LiteralPath $source).Hash
+                }
+                $saved = if ($legacy) { $cli + [Environment]::NewLine } else { $cli }
+                if ($legacy) { [IO.File]::WriteAllText($pathFile, $saved) }
+                foreach ($attempt in 1,2) {
+                    $output = & $install -Client $client -Executable $cli -Instance $dispatch.Instance
+                    if ($legacy -and !($output -match 'Preserved local skills: openskitime-setup')) { throw 'Missing legacy notice.' }
+                    if (!$legacy -and !($output -match 'All seven skills are current')) { throw 'Missing current skills.' }
+                    foreach ($file in $expected.Keys) {
+                        if ((Get-FileHash -LiteralPath $file).Hash -ne $expected[$file]) { throw 'Incorrect skill contents.' }
+                    }
+                    if ([IO.File]::ReadAllText($pathFile) -cne $saved) { throw 'CLI path changed.' }
+                    $offlineCli = (Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8).TrimEnd()
+                    $reply = & $offlineCli app status --json --instance $dispatch.Instance | ConvertFrom-Json
+                    if ($reply.result.instance -ne $dispatch.Instance) { throw 'Offline CLI failed.' }
+                }
+            }
+            Write-Output "$client offline ZIP setup, repeat and seven customised legacy skills passed."
+        }
+    } finally {
+        Pop-Location
+        $env:PATH = $oldPath
+        $env:CODEX_HOME = $codex
+        $env:CLAUDE_CONFIG_DIR = $claude
+    }
+}
+
 $dispatch=[SetupSmokeDispatcher]::new()
 $server=[OpenSkiTime.AiControl.ControlHost]::new($env:OPENSKITIME_LOCAL_DATA,$dispatch)
 try {
  $dispatch.Instance=$server.Record.Instance
+ Test-OfflineSkills
  $mismatch = New-Item -ItemType Directory -Path (Join-Path $clientHome 'mismatch')
  Copy-Item -LiteralPath $installer -Destination $mismatch.FullName
  Set-Content -LiteralPath (Join-Path $mismatch 'compatibility.json') -Value '{"protocol":9999}'

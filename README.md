@@ -45,7 +45,7 @@ With a custom installation, add `-Executable 'D:\OpenSkiTime\Cli\openskitime.exe
 
 The script checks access with `openskitime doctor`, installs the skills in the selected client’s profile and verifies the connection again. It remembers the executable in `skills/openskitime-setup/cli-path.txt` for future conversations. This also works without a separate Codex or Claude command on PATH. The default install leaves MCP servers and desktop permissions unchanged.
 
-Setup updates recognised versions and saves copies under openskitime-ai\versions in your client profile. It lists any edited or unknown skills it preserved. Compare those with the downloaded files and keep your own changes. A different saved CLI path stops setup for review.
+Setup updates recognised versions and saves copies under openskitime-ai\versions in your client profile. It lists any edited or unknown skills it preserved, including copies from before version tracking. A customised setup skill can still tell the assistant to check the connection only. In that case, the commands above update recognised skills while leaving your own versions intact. Compare preserved files with the downloaded copies before adopting changes. A different saved CLI path stops setup for review.
 
 ## Optional MCP for Codex and Claude Code
 
@@ -71,7 +71,7 @@ codex plugin add openskitime@openskitime-ai
 
 See [client evaluation cases](evals/README.md). Run `node --test` and `node scripts/check-catalogue.mjs <path-to-openskitime.exe>` with Node.js 24. The check queries the CLI catalogue and the MCP tool list in an isolated data folder. It works without a running event. CI checks the minimum and latest stable desktop tags and the development branch. Before the first supported release it checks the development branch alone.
 
-On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks CLI setup without client commands on PATH, repeat installation, MCP opt-in and preservation of edited skills, executable paths and conflicting server entries using temporary profiles, a real control pipe and synthetic status data. It also runs Windows PowerShell 5.1 with captured output to check a successful installation, a missing desktop and an incompatible protocol.
+On Windows with both client CLIs and PowerShell 7.6 or newer, run `pwsh -NoProfile -File tests/client-install.ps1 -Application <path-to-OpenSkiTime-checkout>` after a Release build of the application and its core tests. It checks offline ZIP installation without Git or client commands on PATH, seven customised legacy skills, repeat installation, MCP opt-in and preservation of edited skills, executable paths and conflicting server entries using temporary profiles, a real control pipe and synthetic status data. It also runs Windows PowerShell 5.1 with captured output to check a successful installation, a missing desktop and an incompatible protocol.
 
 Build and check the [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md) on Windows. Use the CLI from a clean application build. The check copies its output folder to a temporary installation, unpacks the archive, resolves the launch command with the MCPB SDK and requests the MCP tool list.
 

@@ -117,7 +117,7 @@ foreach ($suffix in 'setup','prepare-race','start-lists','race-day','results-and
 # Keep the verified path available to the skills in future sessions without changing PATH.
 $pathFile = Join-Path $skillRoot 'openskitime-setup\cli-path.txt'
 $hasPath = Test-Path -LiteralPath $pathFile
-if ($hasPath -and [IO.File]::ReadAllText($pathFile) -ne $Executable) {
+if ($hasPath -and [IO.File]::ReadAllText($pathFile).TrimEnd() -ne $Executable) {
     throw 'The saved OpenSkiTime CLI path differs. Review cli-path.txt in the openskitime-setup skill before changing installations.'
 }
 

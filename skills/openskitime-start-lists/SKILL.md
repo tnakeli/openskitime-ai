@@ -7,7 +7,7 @@ description: Prepare, inspect or revise OpenSkiTime Club and FIS draws, start li
 
 In Codex and Claude Code, use the CLI by default. For an explicit MCP request or when invoked through the optional OpenSkiTime MCP plugin, use its tools directly. The plugin needs no CLI path file.
 
-For CLI access, read the installed `openskitime-setup/cli-path.txt` with `$cli = Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8`. If missing, follow the setup skill. Use `& $cli doctor --json` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
+For CLI access, read the installed `openskitime-setup/cli-path.txt` with `$cli = (Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8).TrimEnd()`. If missing, follow the setup skill. Use `& $cli doctor --json` to identify the window. Run dotted commands as separate words, for example `& $cli app status --json --instance $id`.
 
 Check **pseudonymised** in `app.status` or the MCP tool `status` for the selected window before using race data. If missing, protection is unverified. When true, use only app-issued aliases for existing people and clubs. Never recover hidden data or change the setting. Compare aliases, eligibility and counts across the preview and saved list. Use `competitors.show` with competition, run, list and bib for one current starter. Confirm the list again after a redraw or bib change.
 
