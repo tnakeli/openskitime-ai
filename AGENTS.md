@@ -1,6 +1,6 @@
 # OpenSkiTime AI
 
-**Codex and Claude Code use the local CLI by default.** Follow [setup](skills/openskitime-setup/SKILL.md) when asked to set up OpenSkiTime AI. Install the seven skills and verify access. Register MCP only on request. For explicit MCP requests or a workflow invoked through an optional MCP plugin, use the MCP tools directly. Claude Desktop uses the MCP extension.
+**Codex and Claude Code use the local CLI by default.** Follow [setup](skills/openskitime-setup/SKILL.md) when asked to set up OpenSkiTime AI. Keep the full companion repository under %LOCALAPPDATA%\OpenSkiTime\AI. Check for updates on repeat setup, preserve local edits and verify the seven skills and access. Use installed instructions offline during races. Register MCP only on request. For explicit MCP requests or a workflow invoked through an optional MCP plugin, use the MCP tools directly. Claude Desktop uses the MCP extension.
 
 For CLI access, read the installed `openskitime-setup/cli-path.txt` with `$cli = Get-Content -LiteralPath $pathFile -Raw -Encoding UTF8`. In PowerShell, `& $cli app status --json` runs `app.status`. Use `& $cli help AREA VERB` for the parameters of one command. CLI flags use hyphens, for example `--request-id`. Keep the selected window fixed with `--instance`.
 

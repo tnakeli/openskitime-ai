@@ -10,7 +10,7 @@ Use a local AI client with the [OpenSkiTime desktop](https://github.com/tnakeli/
 
 > Set up OpenSkiTime AI from github.com/tnakeli/openskitime-ai.
 
-The assistant follows the [setup instructions](skills/openskitime-setup/SKILL.md), checks the connection and installs seven skills. You can continue in the same conversation. Try “Which OpenSkiTime window are you connected to, and what access do you have?” To use MCP in either client, [request it explicitly](#optional-mcp-for-codex-and-claude-code).
+The assistant keeps a full copy of these [instructions](skills/openskitime-setup/SKILL.md) under %LOCALAPPDATA%\OpenSkiTime\AI, checks the connection and installs seven skills. Repeat the same request to check for updates before race day. The installed instructions work offline. Your AI provider may still need an internet connection. You can continue in the same conversation. Try “Which OpenSkiTime window are you connected to, and what access do you have?” To use MCP in either client, [request it explicitly](#optional-mcp-for-codex-and-claude-code).
 
 For **Claude Desktop**, download `openskitime.mcpb` from [Releases](https://github.com/tnakeli/openskitime-ai/releases), open it in Claude Desktop and review the local extension before installing. The extension expects the default Windows install location. It supplies MCP tools. The seven workflow skills are for shell clients. For a custom location, configure your client with the absolute path of the installed `Cli\openskitime.exe` and the single argument `mcp` over stdio.
 
@@ -30,7 +30,11 @@ Try “Show the missing race information”, “Explain why bib 12 has no finish
 
 ## Install from a local checkout
 
-Choose one command in PowerShell, from the repository root.
+Save and review the official [sync.ps1](https://raw.githubusercontent.com/tnakeli/openskitime-ai/main/sync.ps1) file. In PowerShell, run `.\sync.ps1` to clone the companion repository into %LOCALAPPDATA%\OpenSkiTime\AI\openskitime-ai. Run it again to fast-forward a clean copy of main. A different origin, branch, local commits or edits stop the update.
+
+Without Git, download [main.zip](https://github.com/tnakeli/openskitime-ai/archive/refs/heads/main.zip) and run `.\sync.ps1 -Archive .\main.zip`. Each ZIP gets a new directory so earlier copies stay intact. For offline setup, use the directory from your last successful download.
+
+Open the directory printed by the script. Review the files and run one command in PowerShell.
 
 ```powershell
 .\setup.ps1 -Client Codex
@@ -41,7 +45,7 @@ With a custom installation, add `-Executable 'D:\OpenSkiTime\Cli\openskitime.exe
 
 The script checks access with `openskitime doctor`, installs the skills in the selected client’s profile and verifies the connection again. It remembers the executable in `skills/openskitime-setup/cli-path.txt` for future conversations. This also works without a separate Codex or Claude command on PATH. The default install leaves MCP servers and desktop permissions unchanged.
 
-Repeating setup keeps identical files. If a skill or the saved path differs, setup stops. Review your local changes first. To update older skills, move the seven previous `openskitime-*` folders to a backup location outside the skills directory, then run setup again.
+Setup updates recognised versions and saves copies under openskitime-ai\versions in your client profile. It lists any edited or unknown skills it preserved. Compare those with the downloaded files and keep your own changes. A different saved CLI path stops setup for review.
 
 ## Optional MCP for Codex and Claude Code
 

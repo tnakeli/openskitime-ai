@@ -115,7 +115,22 @@ try {
   }
   $custom=Join-Path $config 'skills/openskitime-setup/SKILL.md'
   Set-Content -LiteralPath $custom -Value 'preserve this edit'
-  try { & $installer -Client $c -Executable $cli; throw 'expected a refusal' } catch { if ($_.Exception.Message -notlike 'Existing skill * differs.*'){throw} }
+  # Simulate the next official version while the operator has edited one other skill.
+  $update = Join-Path $clientHome "update-$c"
+  $null = [IO.Directory]::CreateDirectory($update)
+  foreach ($file in 'setup.ps1','compatibility.json','previous-skills.json','skills') {
+   Copy-Item -LiteralPath $file -Destination $update -Recurse
+  }
+  $race = 'skills/openskitime-race-day/SKILL.md'
+  $previous = (Get-FileHash -LiteralPath (Join-Path $config $race)).Hash
+  [IO.File]::AppendAllText((Join-Path $update $race), 'New workflow')
+  # The old version predates a future release. Force the local history path.
+  [IO.File]::WriteAllText((Join-Path $update 'previous-skills.json'), '{}')
+  $output = & (Join-Path $update 'setup.ps1') -Client $c -Executable $cli
+  if (!($output -match 'Preserved local skills: openskitime-setup')) {throw 'Expected an edit notice'}
+  $backup = Join-Path $config "openskitime-ai/versions/openskitime-race-day/$previous.md"
+  if ((Get-FileHash -LiteralPath $backup).Hash -ne $previous -or
+      (Get-FileHash -LiteralPath (Join-Path $config $race)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $update $race)).Hash) {throw 'Skill update or backup failed'}
   if ((Get-Content -LiteralPath $custom) -ne 'preserve this edit') {throw 'custom skill overwritten'}
 
   # A separate, fresh profile has a custom server with the same name.

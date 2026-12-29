@@ -81,21 +81,37 @@ function Test-OpenSkiTimeRegistration {
 
 $status = Test-OpenSkiTimeAccess
 $skillRoot = Join-Path $profileRoot 'skills'
+# Save a copy of each version we install outside the client's skill directory.
+# A matching copy lets a later checkout update that version without guessing
+# whether a differing SKILL.md belongs to the operator.
+$history = Join-Path $profileRoot 'openskitime-ai\versions'
+$known = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'previous-skills.json') -Raw | ConvertFrom-Json
 $pending = @()
+$preserved = @()
 foreach ($suffix in 'setup','prepare-race','start-lists','race-day','results-and-fis','reports-and-live','troubleshoot') {
     $name = 'openskitime-' + $suffix
     $source = Join-Path $PSScriptRoot "skills\$name\SKILL.md"
     $target = Join-Path $skillRoot $name
+    $installed = Join-Path $target 'SKILL.md'
     $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $versions = Join-Path $history $name
+    $before = $null
     if (Test-Path -LiteralPath $target) {
-        $installed = Join-Path $target 'SKILL.md'
-        if (!(Test-Path -LiteralPath $installed -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $hash) {
-            throw "Existing skill $name differs. Review your copy before installing. It was left unchanged."
+        if (((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            !(Test-Path -LiteralPath $installed -PathType Leaf) -or
+            ((Get-Item -LiteralPath $installed -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Check the existing folder for $name. Setup will not follow links or replace an incomplete skill."
         }
-    } else {
-        $pending += [pscustomobject]@{ Source = $source; Target = $target }
+        $before = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
+        if ($before -ne $hash -and $before -notin $known.$name) {
+            $saved = Join-Path $versions "$before.md"
+            if (!(Test-Path -LiteralPath $saved -PathType Leaf) -or (Get-FileHash -LiteralPath $saved -Algorithm SHA256).Hash -ne $before) {
+                $preserved += $name
+                continue
+            }
+        }
     }
+    $pending += [pscustomobject]@{ Source = $source; Target = $target; Installed = $installed; Versions = $versions; Hash = $hash; Before = $before }
 }
 
 # Keep the verified path available to the skills in future sessions without changing PATH.
@@ -122,10 +138,35 @@ if ($EnableMcp) {
     }
     finally { Pop-Location }
 }
+function Save-SkillVersion([string] $file, [string] $hash, [string] $folder) {
+    $copy = Join-Path $folder "$hash.md"
+    if (!(Test-Path -LiteralPath $copy)) { [IO.File]::Copy($file, $copy, $false) }
+    if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -ne $hash) { throw 'A saved skill version differs. Review the local backup.' }
+}
+
 $null = [IO.Directory]::CreateDirectory($skillRoot)
 foreach ($item in $pending) {
-    $null = New-Item -ItemType Directory -Path $item.Target
-    [IO.File]::Copy($item.Source, (Join-Path $item.Target 'SKILL.md'), $false)
+    $null = [IO.Directory]::CreateDirectory($item.Versions)
+    Save-SkillVersion $item.Source $item.Hash $item.Versions
+    if (!$item.Before) {
+        $null = New-Item -ItemType Directory -Path $item.Target
+        [IO.File]::Copy($item.Source, $item.Installed, $false)
+    } elseif ($item.Before -ne $item.Hash) {
+        Save-SkillVersion $item.Installed $item.Before $item.Versions
+        $temp = Join-Path $item.Target ([IO.Path]::GetRandomFileName())
+        $backup = Join-Path $item.Versions ([IO.Path]::GetRandomFileName())
+        [IO.File]::Copy($item.Source, $temp, $false)
+        try {
+            if ((Get-FileHash -LiteralPath $item.Installed -Algorithm SHA256).Hash -ne $item.Before) {
+                throw 'A skill changed during setup. Run setup again to preserve the edit.'
+            }
+            [IO.File]::Replace($temp, $item.Installed, $backup)
+            if ((Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash -ne $item.Before) {
+                throw "A concurrent edit was saved at $backup. Review it before continuing."
+            }
+            [IO.File]::Delete($backup)
+        } finally { [IO.File]::Delete($temp) }
+    }
 }
 
 if (!$hasPath) {
@@ -138,7 +179,10 @@ if (!$hasPath) {
 
 $Instance = [Guid]$status.instance
 $confirmed = Test-OpenSkiTimeAccess
-Write-Output "OpenSkiTime $($confirmed.version) confirmed $($confirmed.access) access. $Client can use the CLI and seven skills."
+Write-Output "OpenSkiTime $($confirmed.version) confirmed $($confirmed.access) access. $Client can use the CLI."
+if ($preserved) {
+    Write-Output "Preserved local skills: $($preserved -join ', '). Compare them with the current checkout before using them."
+} else { Write-Output 'All seven skills are current.' }
 if ($EnableMcp) {
     Write-Output 'MCP registration confirmed. Check the status tool in a new conversation.'
 }

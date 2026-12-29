@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test
+      - run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tests/sync.ps1
       - id: versions
         run: |
           $refs = node scripts/releases.mjs
