@@ -2,7 +2,7 @@
 
 Use a local AI client with the [OpenSkiTime desktop](https://github.com/tnakeli/OpenSkiTime) on Windows. The desktop stays open and owns the race. Its command line and MCP server ship with the application. This repository provides instructions and client packages.
 
-**Requires OpenSkiTime 0.8.0 or later.** Until that release is available, use a matching development build that includes `openskitime doctor`. Earlier public releases do not include these controls.
+**Requires OpenSkiTime 0.8.0 or later.** [Download OpenSkiTime for Windows](https://openskiti.me/download/) and follow the [CLI and MCP setup guide](https://openskiti.me/ai/). Start with read access to a practice race.
 
 ## Get started
 
